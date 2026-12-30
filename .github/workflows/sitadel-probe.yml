@@ -1,0 +1,24 @@
+name: Sitadel probe
+on:
+  push:
+    branches: [claude/project-thread-ox4uzk]
+    paths: [probes/sitadel/probe.py, probes/sitadel/RUN, .github/workflows/sitadel-probe.yml]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q pandas requests
+      - run: python probes/sitadel/probe.py
+      - name: Commit results
+        run: |
+          git config user.name "sitadel-probe"
+          git config user.email "actions@github.com"
+          git add probes/sitadel/out
+          git commit -m "Sitadel probe results" || echo nothing
+          git push
