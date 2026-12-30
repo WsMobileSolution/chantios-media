@@ -66,7 +66,11 @@ for i, r in enumerate(res):
         if dep and date:
             ch["month"] = ch[date].fillna("").str[:7]
             ch["has_siren"] = ch[siren].fillna("").str.strip().ne("") if siren else False
-            g = ch.groupby([dep, "month", cat or "has_siren", "has_siren"], dropna=False).size().reset_index(name="n")
+            if cat:
+                ch["cat"] = ch[cat].fillna("")
+            else:
+                ch["cat"] = "?"
+            g = ch.groupby([dep, "month", "cat", "has_siren"], dropna=False).size().reset_index(name="n")
             parts.append(g)
             # large programmes: companies, >= 20 dwellings or >= 2000 m2 non-residential
             size = pd.Series(0.0, index=ch.index)
@@ -103,7 +107,7 @@ for key, info in summary.items():
         continue
     g = pd.read_csv(f, dtype=str)
     g["n"] = g["n"].astype(int)
-    depc, catc = g.columns[0], g.columns[2]
+    depc, catc = g.columns[0], "cat"
     t = g[g["month"] >= "2025-01"]
     print("MONTHLY_ALL_FR", t.groupby(["month", "has_siren"])["n"].sum().unstack().to_string())
     t = t[t[depc].isin(DEPS)]
