@@ -68,6 +68,8 @@ for i, r in enumerate(res):
             ch["has_siren"] = ch[siren].fillna("").str.strip().ne("") if siren else False
             if cat:
                 ch["cat"] = ch[cat].fillna("")
+            elif cj:
+                ch["cat"] = ch[cj].fillna("").str[:1]
             else:
                 ch["cat"] = "?"
             g = ch.groupby([dep, "month", "cat", "has_siren"], dropna=False).size().reset_index(name="n")
