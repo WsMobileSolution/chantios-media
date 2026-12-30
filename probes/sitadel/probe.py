@@ -90,3 +90,42 @@ for i, r in enumerate(res):
     json.dump(summary, open(f"{OUT}/summary.json", "w"), indent=1, ensure_ascii=False)
     os.remove(path)
 print("done")
+
+# ---- compact report on stdout (for runners whose files can't be fetched) ----
+DEPS = "11 12 14 17 19 26 2B 30 31 34 35 36 38 44 45 60 68 69 75 77 78 81 83 87 92 93 94 95 973".split()
+for key, info in summary.items():
+    print("=" * 20, key, info["title"], "rows", info.get("rows"), "max", info.get("date_max"))
+    print("COLUMNS", info["columns"])
+    print("HEAD", info["head"][:1])
+    print("VC", json.dumps(info["value_counts"], ensure_ascii=False))
+    f = f"{OUT}/{key}_by_dep_month.csv"
+    if not os.path.exists(f):
+        continue
+    g = pd.read_csv(f, dtype=str)
+    g["n"] = g["n"].astype(int)
+    depc, catc = g.columns[0], g.columns[2]
+    t = g[g["month"] >= "2025-01"]
+    print("MONTHLY_ALL_FR", t.groupby(["month", "has_siren"])["n"].sum().unstack().to_string())
+    t = t[t[depc].isin(DEPS)]
+    print("TARGET_BY_CAT", t.groupby([catc, "has_siren"])["n"].sum().to_string())
+    months = t["month"].nunique()
+    p = t[t["has_siren"] == "True"].groupby(depc)["n"].sum() / max(months, 1)
+    print("TARGET_COMPANY_PER_MONTH (", months, "months)", p.round(1).to_dict())
+    m = t[t["has_siren"] == "True"].groupby("month")["n"].sum()
+    print("TARGET_COMPANY_BY_MONTH", m.to_dict())
+    bf = f"{OUT}/{key}_big_programmes_since_2024.csv"
+    b = pd.read_csv(bf, dtype=str)
+    dc = [c for c in b.columns if c.upper() in ("DEP_CODE", "DEP")][0]
+    print("BIG_ALL_FR", len(b), "BIG_TARGET", int(b[dc].isin(DEPS).sum()))
+    bt = b[b[dc].isin(DEPS)]
+    print("BIG_TARGET_BY_DEP", bt[dc].value_counts().to_dict())
+    nc = [c for c in b.columns if c.upper() == "DENOM_DEM"]
+    if nc:
+        print("BIG_TARGET_TOP_APPLICANTS", bt[nc[0]].value_counts().head(25).to_dict())
+    cc = [c for c in b.columns if c.upper() == "CAT_DEM"]
+    if cc:
+        print("BIG_TARGET_BY_CAT", bt[cc[0]].value_counts().to_dict())
+    ec = [c for c in b.columns if c.upper() == "ETAT_DAU"]
+    if ec:
+        print("BIG_TARGET_BY_ETAT", bt[ec[0]].value_counts().to_dict())
+    print("BIG_SAMPLE", bt.head(8).to_dict("records"))
